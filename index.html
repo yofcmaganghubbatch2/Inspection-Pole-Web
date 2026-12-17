@@ -41,6 +41,7 @@ h2{font-size:16px;margin:0 0 12px;font-weight:700;color:var(--navy)}
 @media(min-width:900px){.grid{grid-template-columns:2fr 2fr 1.2fr 1.3fr}.grid .full{grid-column:auto}}
 label.f{display:grid;gap:4px;font-size:13px;color:var(--mut);font-weight:500}
 label.f input{display:block;width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:#fff;color:var(--ink);min-height:44px}
+label.f input.ro{background:#eef2f7;color:var(--mut);border-style:dashed;cursor:default;font-size:14px}
 .titlep{margin-top:14px;background:var(--tint);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--navy)}
 .titlep b{display:block;font-size:14px}
 @media(max-width:600px){.top div{padding:10px 14px;gap:10px}.top img{height:34px}.top .appicon{height:36px;width:36px}.top .sep{display:none}.top h1{font-size:17px}.top p{font-size:12px}.wrap{padding:12px;gap:12px}.card{padding:14px;border-radius:12px}}
@@ -56,7 +57,7 @@ label.f input{display:block;width:100%;border:1px solid var(--line);border-radiu
 <label class="f">Kota<input data-bind="kota" id="i-kota" placeholder="DEPOK" list="dl-kota" autocomplete="off"></label>
 <label class="f">Tanggal<input type="date" data-bind="tanggal" id="i-tanggal"></label>
 </div>
-<label class="f" style="margin-top:12px">Nama file PDF<input data-bind="fname" id="i-fname"></label>
+<label class="f" style="margin-top:12px">Nama file PDF (otomatis)<input id="i-fname" readonly aria-readonly="true" class="ro"></label>
 <div class="titlep" id="titlep"></div>
 <datalist id="dl-subcont"></datalist><datalist id="dl-gudang"></datalist><datalist id="dl-kota"></datalist>
 </section>
@@ -246,7 +247,7 @@ function autoName(){
  const ds=p?String(p.d).padStart(2,'0')+'.'+String(p.m).padStart(2,'0')+'.'+p.y:'';
  return `EMR_POLES_INSPECTION_RESULT_AT_${sc.replace(/[^A-Z0-9]/g,'')}_WH_${loc}_${ds}.pdf`;
 }
-function fileName(){let f=(S.fnameEdited&&S.fname.trim())||autoName();f=f.replace(/[\\/:*?"<>|]+/g,'_');if(!/\.pdf$/i.test(f))f+='.pdf';return f}
+function fileName(){let f=autoName();f=f.replace(/[\\/:*?"<>|]+/g,'_');if(!/\.pdf$/i.test(f))f+='.pdf';return f}
 function dateLine(){const p=dparts();return (up(S.kota)||'KOTA')+', '+(p?p.d+' '+MON[p.m-1]+' '+p.y:'')}
 
 /* ---------- images ---------- */
@@ -462,7 +463,7 @@ function renderNow(){
 }
 function info(){
  $('titlep').innerHTML=`<b>EMR POLE QUALITY INSPECTION</b>${esc(up(S.subcont)||'NAMA SUBCONT')} · ${esc(up(S.gudang)||'LOKASI GUDANG')} · ${esc(dateLine())}`;
- if(!S.fnameEdited)$('i-fname').value=autoName();
+ $('i-fname').value=autoName();
  $('fnp').textContent=fileName();
 }
 function warnings(){
@@ -566,7 +567,7 @@ document.addEventListener('click',e=>{
 fi.addEventListener('change',()=>{const f=[...fi.files];const t=fi.dataset.target,k=fi.dataset.kind;fi.value='';addFiles(t,k,f)});
 document.addEventListener('input',e=>{
  const el=e.target;
- if(el.dataset.bind){const k=el.dataset.bind;if(k==='fname'){S.fname=el.value;S.fnameEdited=!!el.value.trim()}else S[k]=el.value;info();schedule()}
+ if(el.dataset.bind){const k=el.dataset.bind;S[k]=el.value;info();schedule()}
  else if(el.dataset.dono){findO(el.dataset.dono).no=el.value;schedule()}
 });
 document.addEventListener('change',e=>{const el=e.target;if(el.dataset.qty){const t=findO(el.dataset.qty);t.qty=Math.max(1,Math.min(30,parseInt(el.value)||1));setTimeout(render,0)}});
