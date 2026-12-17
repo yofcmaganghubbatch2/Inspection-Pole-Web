@@ -39,7 +39,8 @@ h2{font-size:16px;margin:0 0 12px;font-weight:700;color:var(--navy)}
 .grid{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
 .grid .full{grid-column:1/-1}
 @media(min-width:900px){.grid{grid-template-columns:2fr 2fr 1.2fr 1.3fr}.grid .full{grid-column:auto}}
-label.f{display:grid;gap:4px;font-size:13px;color:var(--mut);font-weight:500}
+label.f{display:grid;align-content:start;gap:4px;font-size:13px;color:var(--mut);font-weight:500}
+.hint{font-size:12px;color:var(--mut);font-weight:400}
 label.f input{display:block;width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:#fff;color:var(--ink);min-height:44px}
 label.f input.ro{background:#eef2f7;color:var(--mut);border-style:dashed;cursor:default;font-size:14px}
 .titlep{margin-top:14px;background:var(--tint);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--navy)}
@@ -52,10 +53,10 @@ label.f input.ro{background:#eef2f7;color:var(--mut);border-style:dashed;cursor:
 <section class="card">
 <h2>Info laporan</h2>
 <div class="grid">
-<label class="f full">Nama subcont<input data-bind="subcont" id="i-subcont" placeholder="PT. INTISEL PRODAKTIFAKOM" list="dl-subcont" autocomplete="off"></label>
-<label class="f full">Lokasi gudang<input data-bind="gudang" id="i-gudang" placeholder="WAREHOUSE DEPOK" list="dl-gudang" autocomplete="off"></label>
-<label class="f">Kota<input data-bind="kota" id="i-kota" placeholder="DEPOK" list="dl-kota" autocomplete="off"></label>
-<label class="f">Tanggal<input type="date" data-bind="tanggal" id="i-tanggal"></label>
+<label class="f full">Nama subcont<input data-bind="subcont" id="i-subcont" list="dl-subcont" autocomplete="off"><small class="hint">Contoh: PT. INTISEL PRODAKTIFAKOM</small></label>
+<label class="f full">Lokasi gudang<input data-bind="gudang" id="i-gudang" list="dl-gudang" autocomplete="off"><small class="hint">Contoh: WAREHOUSE DEPOK</small></label>
+<label class="f">Kota<input data-bind="kota" id="i-kota" list="dl-kota" autocomplete="off"><small class="hint">Contoh: DEPOK</small></label>
+<label class="f">Tanggal<input type="date" data-bind="tanggal" id="i-tanggal"><small class="hint">Otomatis hari ini</small></label>
 </div>
 <label class="f" style="margin-top:12px">Nama file PDF (otomatis)<input id="i-fname" readonly aria-readonly="true" class="ro"></label>
 <div class="titlep" id="titlep"></div>
@@ -114,7 +115,7 @@ label.f input.ro{background:#eef2f7;color:var(--mut);border-style:dashed;cursor:
 .ph{display:grid;gap:2px}
 .pl{font-size:13px;font-weight:600;color:var(--navy);line-height:1.3}
 .pl small{display:block;font-weight:500;color:var(--mut)}
-.cnt{font-size:12.5px;font-weight:700;color:var(--ok)}
+.cnt{font-size:12.5px;font-weight:700;color:var(--ok);white-space:nowrap}
 .cnt.w{color:var(--warn)}.cnt.e{color:var(--bad)}
 .prow .zone{padding:6px}
 .addbtn{border:1.5px dashed #9fb3cc;background:#fff;color:var(--blue);border-radius:12px;padding:12px;font-weight:600;min-height:48px;width:100%}
@@ -221,9 +222,9 @@ function dparts(){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(S.tanggal||'');return
 /* ---------- state ---------- */
 const S={subcont:'',gudang:'',kota:'',tanggal:today(),fname:'',fnameEdited:false,dos:[]};
 function newTiang(type){return{id:nid('t'),type:type||'7-3',qty:5,report:[],cc:[],ph:{}}}
-function newDO(){return{id:nid('d'),no:'',form:[],tiangs:[newTiang()]}}
+function newDO(){return{id:nid('d'),no:'',form:[],ov:[],vel:[],kal:[],tiangs:[newTiang()]}}
+const DOCROWS=[{key:'ov',label:['FOTO KESELURUHAN','PELAKSANAAN QC'],ui:'Foto tampak luas',sub:'keseluruhan saat pelaksanaan QC'},{key:'vel',label:['VELOCITY','ALAT UKUR'],ui:'Foto velocity alat',sub:''},{key:'kal',label:['KALIBRASI','ALAT UKUR'],ui:'Foto kalibrasi alat',sub:''}];
 let mem={};try{mem=JSON.parse(localStorage.getItem('qc-emr-info')||'{}')}catch(e){}
-['subcont','gudang','kota'].forEach(k=>{S[k]=(mem.last||{})[k]||''});
 S.dos.push(newDO());
 const busy={};
 
@@ -353,20 +354,20 @@ function header(p){
  p.line(28,56,W-28,56,RULE,.75);
 }
 function drawPhoto(p,pg){
- header(p);const t=pg.t,no=up(pg.d.no)||'NO. DO';
+ header(p);const no=up(pg.d.no)||'NO. DO';
  p.img(STAMPI,22,62,72,72);
  p.text('NO. DO',104,83,8.5,GREY);
  p.text(no,104,106,fitSize(p,no,22,W-360,14),NAVY);
- p.text(TYPES[t.type].model,104,125,12.5,BLUE);
- p.text('DO '+(pg.i+1)+' / '+pg.n+'  ·  TIANG '+(pg.j+1)+'  ·  '+t.qty+' PCS',W-28,106,10,GREY,'right');
+ p.text(pg.title,104,125,12.5,BLUE);
+ p.text(pg.info,W-28,106,10,GREY,'right');
  const top0=144,gap=10,nr=pg.rows.length,rh=(H-BH-14-top0-(nr-1)*gap)/nr;
  pg.rows.forEach((r,k)=>{
   const y=top0+k*(rh+gap);p.fill(28,y,W-56,rh,PANEL,6);
   const two=r.label.length>1,my=y+rh/2;
   p.text(r.label[0],44,two?my-2:my+4,12.5,NAVY);if(two)p.text(r.label[1],44,my+13,9.5,GREY);
-  p.text((t.ph[r.key]||[]).length+' FOTO',44,two?my+27:my+19,8.5,GREY,'left','normal');
+  p.text(r.ims.length+' FOTO',44,two?my+27:my+19,8.5,GREY,'left','normal');
   p.fill(166,y+12,1,rh-24,RULE);
-  const ims=t.ph[r.key]||[];if(!ims.length)return;
+  const ims=r.ims;if(!ims.length)return;
   const x0=180,maxw=W-42-x0,pad=10,g=8,n=ims.length;
   const asp=ims.reduce((a,im)=>a+im.w/im.h,0)/n;
   let best=null;
@@ -380,7 +381,7 @@ function drawPhoto(p,pg){
    yy+=h+g;
   }
  });
- footer(p,no+'  ·  '+TYPES[t.type].model+'  ·  HALAMAN '+pg.no+' / '+pg.tot);
+ footer(p,no+'  ·  '+pg.title+'  ·  HALAMAN '+pg.no+' / '+pg.tot);
 }
 const DRAW={cover:drawCover,div:drawDiv,tdiv:drawTdiv,scan:drawScan,photo:drawPhoto};
 function plan(){
@@ -390,14 +391,15 @@ function plan(){
   const scan=(im,cap)=>P.push({k:'scan',im,cap,grp,size:im.w>im.h?[W,H]:[H,W]});
   P.push({k:'div',d,i,n,size:TPL,cap:'Pemisah DO',grp});
   d.form.forEach(im=>scan(im,'Form sampling'));
+  {const rows=DOCROWS.map(r=>({label:r.label,ims:d[r.key]})).filter(r=>r.ims.length);if(rows.length)P.push({k:'photo',d,i,n,rows,size:TPL,grp,title:'DOKUMENTASI PELAKSANAAN QC',info:'DO '+(i+1)+' / '+n,cap:'Dokumentasi QC'})}
   d.tiangs.forEach((t,j)=>{
    const m=TYPES[t.type].n;
    P.push({k:'tdiv',d,t,i,j,n,size:TPL,grp,cap:'Pemisah tiang '+(j+1)+' · '+m});
    t.report.forEach(im=>scan(im,'Tiang '+(j+1)+' · test report '+m));
    t.cc.forEach(im=>scan(im,'Tiang '+(j+1)+' · kertas cross cut '+m));
    slots(t.type).forEach(g=>{
-    const rows=g.filter(r=>(t.ph[r.key]||[]).length);
-    for(let q=0;q<rows.length;q+=3){const rs=rows.slice(q,q+3);P.push({k:'photo',d,t,i,j,n,rows:rs,size:TPL,grp,cap:'Tiang '+(j+1)+' · foto '+cap(rs[0].label[0])})}
+    const rows=g.filter(r=>(t.ph[r.key]||[]).length).map(r=>({label:r.label,ims:t.ph[r.key]}));
+    for(let q=0;q<rows.length;q+=3){const rs=rows.slice(q,q+3);P.push({k:'photo',d,t,i,j,n,rows:rs,size:TPL,grp,title:TYPES[t.type].model,info:'DO '+(i+1)+' / '+n+'  ·  TIANG '+(j+1)+'  ·  '+t.qty+' PCS',cap:'Tiang '+(j+1)+' · foto '+cap(rs[0].label[0])})}
    });
   });
  });
@@ -437,6 +439,10 @@ function zone(target,kind,title,hint){
  const add=`<button class="add" data-act="pick" data-target="${target}" data-kind="${kind}">${b?'<i class="spin"></i><span>Memproses</span>':`+<span>${kind==='scan'?'Upload scan':'Tambah foto'}</span>`}</button>`;
  return `<div class="zone" data-target="${target}" data-kind="${kind}">${title?`<div class="zt"><b>${title}</b><span>${hint}</span></div>`:''}<div class="thumbs">${add}${L.map((im,i)=>`<figure title="${esc(im.name)}"><img src="${im.thumb}" alt="" draggable="false"><button class="x" data-act="rm" data-target="${target}" data-i="${i}" aria-label="Hapus">×</button></figure>`).join('')}</div></div>`;
 }
+function docHTML(d){
+ return `<div class="docqc"><p class="sub">Dokumentasi pelaksanaan QC</p>${DOCROWS.map(r=>{const n=d[r.key].length;
+  return `<div class="prow"><div class="ph"><span class="pl">${r.ui}${r.sub?`<small>${r.sub}</small>`:''}</span><span class="cnt ${n?'':'e'}">${n} foto</span></div>${zone(d.id+':'+r.key,'photo','','')}</div>`}).join('')}</div>`;
+}
 function tProg(t){const rows=slots(t.type).flat();return{need:rows.length*t.qty,have:rows.reduce((a,r)=>a+Math.min(t.qty,(t.ph[r.key]||[]).length),0)}}
 const CHEV='<svg class="chev" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function tiangHTML(t,j){
@@ -457,6 +463,7 @@ function renderNow(){
  $('dos').innerHTML=S.dos.map((d,i)=>`<section class="do"><div class="dohead"><span class="badge">DO ${i+1}</span><input data-dono="${d.id}" value="${esc(d.no)}" placeholder="Nomor DO, mis. PDO20260910-005" aria-label="Nomor DO ${i+1}">
  <button class="ib" data-act="mv" data-id="${d.id}" data-dir="-1" aria-label="Naikkan" ${i?'':'disabled'}>↑</button><button class="ib" data-act="mv" data-id="${d.id}" data-dir="1" aria-label="Turunkan" ${i<S.dos.length-1?'':'disabled'}>↓</button><button class="ib" data-act="rmd" data-id="${d.id}">Hapus DO</button></div>
  <div class="dobody">${zone(d.id+':form','scan','Form sampling inspeksi','External Procurement Material Arrival, scan CamScanner')}
+ ${docHTML(d)}
  ${d.tiangs.map(tiangHTML).join('')}
  <button class="addbtn" data-act="addt" data-id="${d.id}">+ Tambah tiang di DO ini</button></div></section>`).join('');
  info();schedule();
@@ -473,6 +480,7 @@ function warnings(){
  S.dos.forEach((d,i)=>{const h='DO '+(i+1)+': ';
   if(!d.no.trim())W.push(h+'nomor DO kosong');
   if(!d.form.length)W.push(h+'form sampling belum diupload');
+  DOCROWS.forEach(r=>{if(!d[r.key].length)W.push(h+r.ui.toLowerCase()+' belum ada')});
   d.form.forEach(im=>{if(Math.max(im.w,im.h)<1200)W.push(h+'form sampling resolusinya rendah ('+Math.max(im.w,im.h)+' px), upload ulang file aslinya')});
   if(!d.tiangs.length)W.push(h+'belum ada tiang');
   d.tiangs.forEach((t,j)=>{const h2=h+'tiang '+(j+1)+' ('+TYPES[t.type].n+') ';
